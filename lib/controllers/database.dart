@@ -23,7 +23,7 @@ class HabitDatabase {
 
     var db = await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -34,6 +34,7 @@ class HabitDatabase {
             name TEXT NOT NULL UNIQUE,
             icon TEXT,
             color TEXT,
+            notes TEXT,
             created_at TEXT NOT NULL
           )
         ''');
@@ -47,6 +48,14 @@ class HabitDatabase {
           )
         ''');
       },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('''
+          ALTER TABLE bad_habits
+          ADD COLUMN notes TEXT
+        ''');
+        }
+      },
     );
     return db;
   }
@@ -56,18 +65,6 @@ class HabitDatabase {
     await database.close();
   }
 
-  /// Exports all habits and their instances as a JSON‐encoded string.
-  /// The structure is:
-  /// {
-  ///   "exported_at": "2025-08-06T12:34:56.789Z",
-  ///   "data": [
-  ///     {
-  ///       "habit": { …BadHabit.toMap()… },
-  ///       "instances": [ …List<HabitInstance>.toMap()… ]
-  ///     },
-  ///     …
-  ///   ]
-  /// }
   Future<String> exportData() async {
     final habits = await getAllHabits();
     final List<Map<String, dynamic>> payload = [];
@@ -104,6 +101,7 @@ class BadHabit {
   final String name;
   final String? icon;
   final String? color;
+  final String? notes;
   final DateTime createdAt;
 
   BadHabit({
@@ -111,6 +109,7 @@ class BadHabit {
     required this.name,
     this.icon,
     this.color,
+    this.notes,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -119,6 +118,7 @@ class BadHabit {
     'name': name,
     'icon': icon,
     'color': color,
+    'notes': notes,
     'created_at': createdAt.toIso8601String(),
   };
 
@@ -127,6 +127,7 @@ class BadHabit {
     name: m['name'] as String,
     icon: m['icon'] as String?,
     color: m['color'] as String?,
+    notes: m['notes'] as String?,
     createdAt: DateTime.parse(m['created_at'] as String),
   );
 }
@@ -166,6 +167,16 @@ extension HabitDao on HabitDatabase {
       'bad_habits',
       habit.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<int> updateHabitNotes(int habitId, String notes, String color) async {
+    final dbClient = await db;
+    return await dbClient.update(
+      'bad_habits',
+      {'notes': notes, 'color': color},
+      where: 'id = ?',
+      whereArgs: [habitId],
     );
   }
 

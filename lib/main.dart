@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:lessifier/models/addinstance.dart';
 import 'package:lessifier/models/settings.dart';
 import 'package:lessifier/theme.dart';
+import 'package:lessifier/models/summary.dart';
 
 // import your database helper
 import 'controllers/database.dart';
@@ -12,6 +13,8 @@ import 'constants/habit_constants.dart';
 void main() => runApp(MyApp());
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -23,6 +26,8 @@ class MyApp extends StatelessWidget {
 }
 
 class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
   @override
   _HomeScreenState createState() => _HomeScreenState();
 }
@@ -81,22 +86,55 @@ class _HomeScreenState extends State<HomeScreen> {
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
-          final data = snapshot.data ?? [];
-          if (data.isEmpty) {
+
+          // 1) pull out your raw data
+          final rawData = snapshot.data ?? [];
+
+          // 2) if empty, show your placeholder
+          if (rawData.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 32.0),
                 child: Text(
-                  'You haven’t logged anything yet. Catch yourself in the act and press Add Instance when it happens.',
+                  'You haven’t logged anything yet. Catch yourself in the act and press Add Slip when it happens.',
                   textAlign: TextAlign.center,
                 ),
               ),
             );
           }
+
+          // 3) convert maps → HabitInstance list for the summary widget
+          final habitInstances = rawData
+              .map((row) => HabitInstance.fromMap(row))
+              .toList();
+
+          // 4) build list with summary at index 0
           return ListView.builder(
-            itemCount: data.length,
-            itemBuilder: (context, i) {
-              final row = data[i];
+            padding: const EdgeInsets.all(16),
+            itemCount: rawData.length + 1, // +1 for header
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SummaryWidget(
+                      instances: habitInstances,
+                      onDaySelected: (date) {
+                        // optional: scroll to a particular day
+                      },
+                    ),
+
+                    const SizedBox(height: 16),
+                    Text(
+                      'Recent slips',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ],
+                );
+              }
+
+              // your existing list‐item code, shifted by –1
+              final row = rawData[index - 1];
               final instanceId = row['id'] as int;
               final ts = DateTime.parse(row['timestamp'] as String).toLocal();
               final formatted = DateFormat.yMMMd().add_Hm().format(ts);
@@ -114,9 +152,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           : null,
                     )
                   : Icon(Icons.flag_outlined);
+
               return Dismissible(
                 key: ValueKey(instanceId),
-                direction: DismissDirection.endToStart, // swipe left
+                direction: DismissDirection.endToStart,
                 background: Container(
                   color: Colors.red,
                   alignment: Alignment.centerRight,
@@ -124,13 +163,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Icon(Icons.delete, color: Colors.white),
                 ),
                 confirmDismiss: (direction) async {
-                  // show a confirmation dialog
                   return await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
                           title: Text('Delete this entry?'),
                           content: Text(
-                            'This will permanently remove the logged instance.',
+                            'This will permanently remove the logged slip.',
                           ),
                           actions: [
                             TextButton(
@@ -147,11 +185,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       true;
                 },
                 onDismissed: (direction) async {
-                  // actually delete and refresh
                   await HabitDatabase().deleteInstance(instanceId);
-                  // setState(() {
-                  //   _instancesFuture = _fetchInstances();
-                  // });
+                  setState(() {
+                    _instancesFuture = _fetchInstances();
+                  });
                 },
                 child: ListTile(
                   leading: iconWidget,
@@ -185,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       }
                     },
                     icon: Icon(Icons.add),
-                    label: Text('Add Instance'),
+                    label: Text('Add Slip'),
                   ),
                 ),
 

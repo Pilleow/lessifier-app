@@ -5,6 +5,8 @@ import 'package:lessifier/constants/habit_constants.dart';
 import '../controllers/database.dart';
 
 class AddInstanceScreen extends StatefulWidget {
+  const AddInstanceScreen({super.key});
+
   @override
   _AddInstanceScreenState createState() => _AddInstanceScreenState();
 }
@@ -106,7 +108,6 @@ class _AddInstanceScreenState extends State<AddInstanceScreen> {
         Spacer(),
         ElevatedButton(
           onPressed: _next,
-          child: Text(_currentPage < 2 ? 'Next' : 'Finish'),
           style: ElevatedButton.styleFrom(
             backgroundColor: [
               const Color.fromARGB(255, 151, 53, 53),
@@ -116,6 +117,7 @@ class _AddInstanceScreenState extends State<AddInstanceScreen> {
             foregroundColor: Colors.white,
             padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           ),
+          child: Text(_currentPage < 2 ? 'Next' : 'Finish'),
         ),
       ],
     );

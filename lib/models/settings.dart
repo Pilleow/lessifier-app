@@ -5,7 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../controllers/database.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({Key? key}) : super(key: key);
+  const SettingsScreen({super.key});
 
   Future<void> _exportData(BuildContext context) async {
     // 1️⃣ Build JSON
